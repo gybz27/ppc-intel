@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PPC Intelligence Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400&family=Merriweather:ital,wght@0,400;0,700;0,900;1,400&family=DM+Mono:wght@300;400;500&display=swap');
+:root{
+  --bg:#f2f5fb;--surface:#ffffff;--surface2:#eef1f8;--surface3:#e4e8f4;
+  --border:#cdd3e8;--border2:#b3bbd0;
+  --accent:#1d4ed8;--accent2:#6d28d9;
+  --green:#047857;--red:#b91c1c;--yellow:#b45309;--orange:#c2410c;
+  --text:#111827;--text2:#374151;--text3:#6b7280;
+  --mono:'DM Mono',monospace;--sans:'Lato',sans-serif;--serif:'Merriweather',serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--sans);font-size:14px;line-height:1.5;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+/* ── UPLOAD ── */
+#upload-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:40px 20px;background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(29,78,216,.07) 0%,transparent 70%);}
+.logo-mark{width:56px;height:56px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:24px;box-shadow:0 0 32px rgba(29,78,216,.2);}
+.upload-title{font-size:38px;font-weight:900;font-family:var(--serif);background:linear-gradient(135deg,#111827 30%,#374151);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;letter-spacing:-.5px;margin-bottom:6px;}
+.upload-sub{color:var(--text2);font-size:13px;margin-bottom:32px;text-align:center;font-family:var(--mono);max-width:620px;line-height:1.6;}
+.upload-section-label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-family:var(--mono);margin-bottom:10px;margin-top:20px;align-self:flex-start;width:100%;max-width:960px;}
+.upload-grid{display:grid;gap:12px;width:100%;max-width:960px;margin-bottom:4px;}
+.upload-grid.cols2{grid-template-columns:1fr 1fr;}
+.upload-grid.cols4{grid-template-columns:repeat(4,1fr);}
+.upload-grid.cols3{grid-template-columns:repeat(3,1fr);}
+.upload-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;transition:border-color .2s,background .2s;position:relative;overflow:hidden;}
+.upload-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(29,78,216,.02) 0%,transparent 60%);pointer-events:none;}
+.upload-card.has-file{border-color:var(--green);background:rgba(4,120,87,.04);}
+.upload-card.has-file::before{background:linear-gradient(135deg,rgba(4,120,87,.05),transparent 60%);}
+.upload-card.optional{border-style:dashed;}
+.uc-icon{font-size:22px;margin-bottom:8px;}
+.uc-title{font-size:12px;font-weight:700;color:var(--text);margin-bottom:3px;letter-spacing:.5px;text-transform:uppercase;font-family:var(--serif);}
+.uc-desc{font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:12px;line-height:1.6;}
+.uc-status{font-size:11px;font-family:var(--mono);color:var(--text3);}
+.uc-status.ok{color:var(--green);}
+.uc-opt-badge{font-size:9px;background:rgba(29,78,216,.08);color:var(--accent);border:1px solid rgba(29,78,216,.2);border-radius:4px;padding:2px 6px;display:inline-block;margin-bottom:6px;font-family:var(--mono);}
+.file-btn{background:var(--surface2);border:1px dashed var(--border2);color:var(--text2);padding:8px 12px;border-radius:7px;cursor:pointer;font-family:var(--mono);font-size:11px;width:100%;transition:all .2s;display:block;text-align:center;margin-bottom:8px;}
+.file-btn:hover{border-color:var(--accent);color:var(--accent);}
+input[type=file]{display:none;}
+.load-btn{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;padding:15px 48px;border-radius:12px;font-family:var(--serif);font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.5px;opacity:.4;pointer-events:none;margin-top:20px;}
+.load-btn.ready{opacity:1;pointer-events:all;}
+.load-btn.ready:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(29,78,216,.3);}
+
+/* ── HEADER ── */
+#dashboard{display:none;}
+header{background:var(--surface);border-bottom:2px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,.05);padding:0 24px;display:flex;align-items:center;gap:12px;height:54px;position:sticky;top:0;z-index:100;}
+.h-logo{font-size:15px;font-weight:900;letter-spacing:-.3px;white-space:nowrap;font-family:var(--serif);}
+.h-logo span{color:var(--accent);}
+.tabs{display:flex;gap:3px;background:var(--surface2);border-radius:8px;padding:3px;flex-shrink:0;}
+.tab{padding:6px 16px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;color:var(--text2);transition:all .2s;white-space:nowrap;}
+.tab.active{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(29,78,216,.25);}
+.ctrl-sel{background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:5px 10px;border-radius:7px;font-family:var(--mono);font-size:11px;cursor:pointer;outline:none;}
+.search-box{width:170px;background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:5px 10px;border-radius:7px;font-family:var(--mono);font-size:11px;outline:none;}
+.search-box::placeholder{color:var(--text3);}
+.search-box:focus{border-color:var(--accent);}
+.h-right{display:flex;align-items:center;gap:8px;margin-left:auto;}
+.refresh-btn{background:var(--surface2);border:1px solid var(--border2);color:var(--text2);padding:5px 10px;border-radius:7px;font-size:11px;cursor:pointer;font-family:var(--mono);}
+.refresh-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+main{padding:20px 24px;max-width:1920px;margin:0 auto;}
+
+/* ── SECTION ── */
+.sec-header{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+.sec-title{font-size:17px;font-weight:700;font-family:var(--serif);color:var(--text);}
+.period-badge{background:rgba(29,78,216,.08);border:1px solid rgba(29,78,216,.2);color:var(--accent);border-radius:6px;padding:3px 10px;font-size:11px;font-family:var(--mono);font-weight:600;}
+.divider{height:1px;background:var(--border);margin:24px 0;}
+.group-title{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:12px;margin-top:20px;font-family:var(--mono);}
+.group-title:first-child{margin-top:0;}
+
+/* ── OVERALL SUMMARY ── */
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:20px;}
+.sum-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;}
+.sum-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;font-family:var(--mono);margin-bottom:6px;}
+.sum-val{font-size:22px;font-weight:900;letter-spacing:-.5px;font-family:var(--serif);}
+.sum-delta{font-size:12px;font-family:var(--mono);margin-top:3px;}
+.sum-delta.up{color:var(--green);}
+.sum-delta.down{color:var(--red);}
+.sum-delta.neutral{color:var(--text3);}
+
+/* ── CALLOUT TABLE ── */
+.callout-section{margin-bottom:24px;}
+.callout-group-block{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:12px;overflow:hidden;}
+.cg-hdr{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface2);border-bottom:1px solid var(--border);}
+.cg-icon{font-size:14px;}
+.cg-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;font-family:var(--serif);}
+.cg-count{font-size:11px;font-family:var(--mono);padding:3px 10px;border-radius:10px;font-weight:700;}
+.cg-count.red{background:rgba(185,28,28,.1);color:var(--red);}
+.cg-count.green{background:rgba(4,120,87,.1);color:var(--green);}
+.cg-count.yellow{background:rgba(180,83,9,.1);color:var(--yellow);}
+.cg-count.orange{background:rgba(194,65,12,.1);color:var(--orange);}
+.cg-count.blue{background:rgba(29,78,216,.1);color:var(--accent);}
+.callout-table-wrap{overflow-x:auto;}
+.callout-table{border-collapse:collapse;width:100%;}
+.callout-table th{background:var(--surface3);color:var(--text2);font-size:10px;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.3px;padding:9px 14px;text-align:right;border-bottom:1px solid var(--border);}
+.callout-table th:first-child{text-align:left;}
+.callout-table td{padding:10px 14px;font-family:var(--mono);font-size:12px;color:var(--text2);text-align:right;border-bottom:1px solid var(--border);}
+.callout-table td:first-child{text-align:left;color:var(--text);font-weight:700;font-family:var(--sans);font-size:13px;}
+.callout-table tr:last-child td{border-bottom:none;}
+.callout-table tr:hover td{background:rgba(0,0,0,.02);}
+.no-alerts{padding:16px 18px;color:var(--text3);font-size:12px;font-family:var(--mono);}
+
+/* ── SPOTLIGHT TWO-COL ── */
+.spotlight-group{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:4px;align-items:start;}
+.spotlight-scorecards{display:flex;flex-direction:column;gap:8px;}
+.spotlight-charts{display:flex;flex-direction:column;gap:8px;}
+.metric-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;}
+.metric-card:hover{border-color:var(--border2);}
+.mc-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;font-family:var(--mono);}
+.mc-row{display:flex;align-items:baseline;gap:6px;margin-bottom:2px;}
+.mc-value{font-size:24px;font-weight:900;letter-spacing:-.5px;font-family:var(--serif);}
+.mc-delta{font-size:12px;font-family:var(--mono);}
+.mc-delta.up{color:var(--green);}
+.mc-delta.down{color:var(--red);}
+.mc-delta.neutral{color:var(--text3);}
+.mc-sub{font-size:11px;color:var(--text3);font-family:var(--mono);}
+.mc-target{font-size:10px;font-family:var(--mono);margin-top:5px;padding:3px 7px;border-radius:4px;display:inline-block;}
+.mc-target.on-track{background:rgba(4,120,87,.1);color:var(--green);}
+.mc-target.off-track{background:rgba(185,28,28,.1);color:var(--red);}
+.mc-target.no-target{display:none;}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;}
+.chart-card-title{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px;font-family:var(--mono);}
+.chart-canvas-wrap{position:relative;height:120px;}
+
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border);background:var(--surface);}
+table{border-collapse:collapse;width:100%;font-size:12px;}
+thead th{background:var(--surface2);color:var(--text2);font-weight:700;font-family:var(--mono);font-size:11px;padding:11px 13px;text-align:right;white-space:nowrap;border-bottom:2px solid var(--border);text-transform:uppercase;cursor:pointer;user-select:none;}
+thead th:first-child{text-align:left;position:sticky;left:0;background:var(--surface2);z-index:10;}
+thead th:hover{color:var(--accent);}
+thead th.sort-asc::after{content:' ↑';font-size:8px;}
+thead th.sort-desc::after{content:' ↓';font-size:8px;}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:var(--surface2);}
+td{padding:10px 13px;text-align:right;font-family:var(--mono);font-size:12px;color:var(--text2);white-space:nowrap;}
+td:first-child{text-align:left;color:var(--text);font-weight:700;font-family:var(--sans);font-size:13px;position:sticky;left:0;background:var(--surface);z-index:5;}
+tbody tr:hover td:first-child{background:var(--surface2);}
+.delta{font-size:10px;font-family:var(--mono);display:inline-block;padding:2px 5px;border-radius:3px;margin-left:3px;font-weight:700;}
+.delta.up{color:var(--green);background:rgba(4,120,87,.1);}
+.delta.down{color:var(--red);background:rgba(185,28,28,.1);}
+.delta.neutral{color:var(--text3);}
+.no-data{color:var(--text3);font-size:9px;}
+.pagination{display:flex;align-items:center;gap:8px;margin-top:10px;}
+.page-btn{background:var(--surface2);border:1px solid var(--border2);color:var(--text2);padding:5px 11px;border-radius:7px;cursor:pointer;font-size:11px;transition:all .2s;}
+.page-btn:hover{border-color:var(--accent);color:var(--accent);}
+.page-btn:disabled{opacity:.3;cursor:not-allowed;}
+.page-info{font-family:var(--mono);font-size:12px;color:var(--text2);}
+
+/* ── MTD ── */
+.mtd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:10px;}
+.mtd-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;}
+.mtd-card.hl{border-color:rgba(29,78,216,.3);background:rgba(29,78,216,.04);}
+.mtd-card.warn{border-color:rgba(180,83,9,.3);background:rgba(180,83,9,.04);}
+.mtd-card.good{border-color:rgba(4,120,87,.3);background:rgba(4,120,87,.04);}
+.mtd-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;font-family:var(--mono);margin-bottom:6px;}
+.mtd-val{font-size:22px;font-weight:900;letter-spacing:-.5px;font-family:var(--serif);}
+.mtd-sub{font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:4px;}
+.pacing-bar-bg{background:var(--surface3);border-radius:4px;height:5px;overflow:hidden;margin-top:8px;}
+.pacing-bar-fill{height:100%;border-radius:4px;}
+.pacing-bar-fill.good{background:var(--green);}
+.pacing-bar-fill.warn{background:var(--yellow);}
+.pacing-bar-fill.over{background:var(--red);}
+.pacing-lbl{font-size:9px;font-family:var(--mono);color:var(--text3);margin-top:3px;}
+
+/* ── SPECIALIST ── */
+.spec-summary-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:16px;}
+.spec-sum-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;}
+.spec-sum-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;font-family:var(--mono);margin-bottom:5px;}
+.spec-sum-val{font-size:21px;font-weight:900;letter-spacing:-.4px;font-family:var(--serif);}
+.spec-sum-sub{font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:3px;}
+
+.upload-notice{background:var(--surface2);border:1px dashed var(--border2);border-radius:12px;padding:28px;text-align:center;color:var(--text3);font-family:var(--mono);font-size:12px;}
+.upload-notice a{color:var(--accent);cursor:pointer;text-decoration:underline;}
+.empty-state{padding:40px;text-align:center;color:var(--text3);font-family:var(--mono);font-size:12px;}
+
+/* ── LOADING ── */
+#loading{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;}
+.spinner{width:36px;height:36px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--accent);animation:spin .8s linear infinite;margin-bottom:14px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-family:var(--mono);font-size:12px;color:var(--text2);}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--surface2);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* ── KPI TARGET TABLE ── */
+.kpi-target-table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;}
+.kpi-table-title{font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px;font-family:var(--serif);}
+.kpi-target-table{border-collapse:collapse;width:100%;font-size:12px;}
+.kpi-target-table th{background:var(--surface2);color:var(--text2);font-size:10px;font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:.3px;padding:9px 14px;text-align:right;border-bottom:1px solid var(--border);}
+.kpi-target-table th:first-child{text-align:left;}
+.kpi-target-table td{padding:10px 14px;font-family:var(--mono);font-size:12px;color:var(--text2);text-align:right;border-bottom:1px solid var(--border);}
+.kpi-target-table tr:last-child td{border-bottom:none;}
+.kpi-target-table td.kpi-name{text-align:left;color:var(--text);font-weight:700;font-family:var(--serif);font-size:13px;}
+.kpi-target-table td.kpi-good{color:var(--green);}
+.kpi-target-table td.kpi-bad{color:var(--red);}
+</style>
+</head>
+<body>
+
+<div id="loading" style="display:none;">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">Processing…</div>
+</div>
+
+<!-- ═══ UPLOAD ═══ -->
+<div id="upload-screen">
+  <div class="logo-mark">📊</div>
+  <h1 class="upload-title">PPC Intelligence</h1>
+  <p class="upload-sub">Upload your MerchantSpring exports below. Required files unlock WoW &amp; MoM tabs. Optional files unlock MTD Pacing &amp; Specialist tabs.</p>
+
+  <div class="upload-section-label">📌 Required — Weekly &amp; Monthly Reports</div>
+  <div class="upload-grid cols4">
+    <div class="upload-card" id="card-wow-sales">
+      <div class="uc-icon">📈</div>
+      <div class="uc-title">WoW Sales</div>
+      <div class="uc-desc">Week-on-Week Sales<br>Col F=Sales · H=Orders · J=Units</div>
+      <label class="file-btn" for="file-wow-sales">Choose File</label>
+      <input type="file" id="file-wow-sales" accept=".xlsx,.xls" onchange="handleFile(this,'wow-sales')">
+      <div class="uc-status" id="status-wow-sales">No file selected</div>
+    </div>
+    <div class="upload-card" id="card-wow-ads">
+      <div class="uc-icon">🎯</div>
+      <div class="uc-title">WoW Ads</div>
+      <div class="uc-desc">Week-on-Week Ads<br>Col E=AdSales · G=Spend · Q=Impr · R=Clicks · V=Orders</div>
+      <label class="file-btn" for="file-wow-ads">Choose File</label>
+      <input type="file" id="file-wow-ads" accept=".xlsx,.xls" onchange="handleFile(this,'wow-ads')">
+      <div class="uc-status" id="status-wow-ads">No file selected</div>
+    </div>
+    <div class="upload-card" id="card-mom-sales">
+      <div class="uc-icon">📅</div>
+      <div class="uc-title">MoM Sales</div>
+      <div class="uc-desc">Month-on-Month Sales<br>Same columns as WoW Sales</div>
+      <label class="file-btn" for="file-mom-sales">Choose File</label>
+      <input type="file" id="file-mom-sales" accept=".xlsx,.xls" onchange="handleFile(this,'mom-sales')">
+      <div class="uc-status" id="status-mom-sales">No file selected</div>
+    </div>
+    <div class="upload-card" id="card-mom-ads">
+      <div class="uc-icon">💡</div>
+      <div class="uc-title">MoM Ads</div>
+      <div class="uc-desc">Month-on-Month Ads<br>Same columns as WoW Ads</div>
+      <label class="file-btn" for="file-mom-ads">Choose File</label>
+      <input type="file" id="file-mom-ads" accept=".xlsx,.xls" onchange="handleFile(this,'mom-ads')">
+      <div class="uc-status" id="status-mom-ads">No file selected</div>
+    </div>
+  </div>
+
+  <div class="upload-section-label">📊 Optional — MTD Pacing (unlocks MTD &amp; Specialist tabs)</div>
+  <div class="upload-grid cols2">
+    <div class="upload-card optional" id="card-mtd-sales">
+      <div class="uc-opt-badge">OPTIONAL</div>
+      <div class="uc-icon">📊</div>
+      <div class="uc-title">MTD Sales</div>
+      <div class="uc-desc">Month-to-Date Sales report<br>Same structure as WoW Sales (Col F=Sales · H=Orders · J=Units)</div>
+      <label class="file-btn" for="file-mtd-sales">Choose File</label>
+      <input type="file" id="file-mtd-sales" accept=".xlsx,.xls" onchange="handleFile(this,'mtd-sales')">
+      <div class="uc-status" id="status-mtd-sales">No file (optional)</div>
+    </div>
+    <div class="upload-card optional" id="card-mtd-ads">
+      <div class="uc-opt-badge">OPTIONAL</div>
+      <div class="uc-icon">💰</div>
+      <div class="uc-title">MTD Ads</div>
+      <div class="uc-desc">Month-to-Date Ads report + Ad Budget column<br>Same structure as WoW Ads · Extra col = Monthly Budget</div>
+      <label class="file-btn" for="file-mtd-ads">Choose File</label>
+      <input type="file" id="file-mtd-ads" accept=".xlsx,.xls" onchange="handleFile(this,'mtd-ads')">
+      <div class="uc-status" id="status-mtd-ads">No file (optional)</div>
+    </div>
+  </div>
+
+  <div class="upload-section-label">👤 Optional — Specialist Tab</div>
+  <div class="upload-grid cols3">
+    <div class="upload-card optional" id="card-specialist">
+      <div class="uc-opt-badge">OPTIONAL</div>
+      <div class="uc-icon">👤</div>
+      <div class="uc-title">Specialist Config</div>
+      <div class="uc-desc">CSV/XLSX with columns: specialist_name, brand, acos_target, tacos_target, roas_target, spend_target<br>Maps brands to specialists &amp; sets KPI targets.</div>
+      <label class="file-btn" for="file-specialist">Choose File</label>
+      <input type="file" id="file-specialist" accept=".xlsx,.xls,.csv" onchange="handleFile(this,'specialist')">
+      <div class="uc-status" id="status-specialist">No file (optional)</div>
+    </div>
+    <div class="upload-card optional" id="card-kpi-targets">
+      <div class="uc-opt-badge">OPTIONAL</div>
+      <div class="uc-icon">🎯</div>
+      <div class="uc-title">KPI Targets</div>
+      <div class="uc-desc">XLSX/CSV with per-brand targets<br>Cols: brand, acos_target, tacos_target, roas_target, ctr_target, cvr_target, cpc_target</div>
+      <label class="file-btn" for="file-kpi-targets">Choose File</label>
+      <input type="file" id="file-kpi-targets" accept=".xlsx,.xls,.csv" onchange="handleFile(this,'kpi-targets')">
+      <div class="uc-status" id="status-kpi-targets">No file (optional)</div>
+    </div>
+    <div class="upload-card optional" style="display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;opacity:.5;">
+      <div style="font-size:11px;font-family:var(--mono);color:var(--text3);text-align:center;line-height:1.6;">
+        💡 <strong>Tip:</strong> The Specialist Config file maps each brand to a specialist name. Only brands mapped to a specialist will appear in the Specialist tab filter.<br><br>
+        KPI Targets file shows green/red indicators next to each KPI in Brand Spotlight and MTD sections.
+      </div>
+    </div>
+  </div>
+
+  <button class="load-btn" id="load-btn" onclick="loadDashboard()">Load Dashboard →</button>
+</div>
+
+<!-- ═══ DASHBOARD ═══ -->
+<div id="dashboard">
+  <header>
+    <div class="h-logo">PPC<span>Intel</span></div>
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('wow')">Week on Week</div>
+      <div class="tab" onclick="switchTab('mom')">Month on Month</div>
+      <div class="tab" id="tab-mtd" onclick="switchTab('mtd')" style="display:none">MTD Pacing</div>
+      <div class="tab" id="tab-spec" onclick="switchTab('spec')" style="display:none">Specialist</div>
+    </div>
+    <div class="h-right">
+      <select class="ctrl-sel" id="period-select" onchange="state.selectedPeriod=this.value;renderAll()"></select>
+      <button class="refresh-btn" onclick="showUploadScreen()">↺ New Files</button>
+    </div>
+  </header>
+  <main id="main-content"></main>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+const state={
+  files:{},mode:'wow',
+  wowData:null,momData:null,mtdData:null,
+  specialistMap:{},kpiTargets:{},
+  wowPeriods:[],momPeriods:[],
+  selectedPeriod:null,
+  sortCol:'totalSales',sortDir:'desc',
+  tablePage:0,pageSize:20,
+  specSortCol:'totalSales',specSortDir:'desc',specPage:0,
+  specBrand:null,specName:null,
+  chartInstances:{},
+};
+
+// ═══════════════════════════════════════════════════════════
+// FILE HANDLING
+// ═══════════════════════════════════════════════════════════
+function handleFile(input,key){
+  const file=input.files[0];if(!file)return;
+  state.files[key]=file;
+  document.getElementById('status-'+key).textContent='✓ '+file.name;
+  document.getElementById('status-'+key).className='uc-status ok';
+  document.getElementById('card-'+key).classList.add('has-file');
+  checkReady();
+}
+function checkReady(){
+  const req=['wow-sales','wow-ads','mom-sales','mom-ads'];
+  document.getElementById('load-btn').classList.toggle('ready',req.every(k=>state.files[k]));
+}
+function showUploadScreen(){
+  document.getElementById('upload-screen').style.display='flex';
+  document.getElementById('dashboard').style.display='none';
+}
+
+// ═══════════════════════════════════════════════════════════
+// XLSX / CSV PARSING
+// ═══════════════════════════════════════════════════════════
+async function readExcel(file){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=e=>{try{res(XLSX.read(e.target.result,{type:'array',cellDates:true}));}catch(err){rej(err);}};
+    r.onerror=rej;r.readAsArrayBuffer(file);
+  });
+}
+function getRows(wb){
+  const sheet=wb.Sheets[wb.SheetNames[0]];
+  return XLSX.utils.sheet_to_json(sheet,{header:1,raw:false,dateNF:'yyyy-mm-dd'});
+}
+function toNum(v){
+  if(v===null||v===undefined||v==='')return 0;
+  const n=parseFloat(String(v).replace(/[,$%\s]/g,''));
+  return isNaN(n)?0:n;
+}
+function toDate(v){
+  if(v===null||v===undefined||v==='')return null;
+  if(v instanceof Date){
+    const y=v.getFullYear(),mo=String(v.getMonth()+1).padStart(2,'0'),d=String(v.getDate()).padStart(2,'0');
+    return y+'-'+mo+'-'+d;
+  }
+  const s=String(v).trim();
+  if(/^\d{5}$/.test(s)){const d=new Date(Date.UTC(1899,11,30)+parseInt(s)*86400000);return d.toISOString().slice(0,10);}
+  const m=s.match(/^(\d{4}-\d{2}-\d{2})/);if(m)return m[1];
+  const d2=new Date(s);
+  if(!isNaN(d2)&&d2.getFullYear()>1970){
+    const y=d2.getFullYear(),mo=String(d2.getMonth()+1).padStart(2,'0'),day=String(d2.getDate()).padStart(2,'0');
+    return y+'-'+mo+'-'+day;
+  }
+  return null;
+}
+
+function findHeaderRow(rows){
+  for(let i=0;i<Math.min(8,rows.length);i++){
+    const r=rows[i];
+    if(!r)continue;
+    for(let c=0;c<r.length;c++){
+      if(r[c]&&String(r[c]).toLowerCase().trim()==='start date')return i;
+    }
+  }
+  return 0;
+}
+
+function parseSalesFile(rows){
+  const data=[];
+  const hi=findHeaderRow(rows);
+  for(let i=hi+1;i<rows.length;i++){
+    const r=rows[i];
+    if(!r||r.length<6)continue;
+    const sd=toDate(r[0]);if(!sd)continue;
+    const brand=r[2]!==null&&r[2]!==undefined?String(r[2]).trim():'';
+    if(!brand||brand==='null'||brand==='undefined')continue;
+    data.push({
+      startDate:sd,endDate:toDate(r[1]),brand,
+      sales:toNum(r[5]),priorSales:toNum(r[6]),
+      orders:toNum(r[7]),priorOrders:toNum(r[8]),
+      units:toNum(r[9]),priorUnits:toNum(r[10]),
+      adSpend:toNum(r[19]),adSales:toNum(r[20])
+    });
+  }
+  return data;
+}
+
+function parseAdsFile(rows){
+  const data=[];
+  const hi=findHeaderRow(rows);
+  for(let i=hi+1;i<rows.length;i++){
+    const r=rows[i];
+    if(!r||r.length<10)continue;
+    const sd=toDate(r[0]);if(!sd)continue;
+    const brand=r[2]!==null&&r[2]!==undefined?String(r[2]).trim():'';
+    if(!brand||brand==='null'||brand==='undefined')continue;
+    data.push({
+      startDate:sd,brand,
+      ppcSales:toNum(r[4]),priorPpcSales:toNum(r[5]),
+      ppcSpend:toNum(r[6]),priorPpcSpend:toNum(r[7]),
+      impressions:toNum(r[16]),clicks:toNum(r[17]),
+      ctr:toNum(r[18]),cpc:toNum(r[19]),
+      conv:toNum(r[20]),ppcOrders:toNum(r[21]),ppcUnits:toNum(r[22])
+    });
+  }
+  return data;
+}
+
+function parseMtdSalesFile(rows){return parseSalesFile(rows);}
+
+function parseMtdAdsFile(rows){
+  const data=[];
+  const hi=findHeaderRow(rows);
+  const hdr=rows[hi]||[];
+  let budgetCol=-1;
+  for(let c=0;c<hdr.length;c++){
+    const h=hdr[c]!==null&&hdr[c]!==undefined?String(hdr[c]).toLowerCase().trim():'';
+    if(h.includes('budget')){budgetCol=c;break;}
+  }
+  for(let i=hi+1;i<rows.length;i++){
+    const r=rows[i];
+    if(!r||r.length<10)continue;
+    const sd=toDate(r[0]);if(!sd)continue;
+    const brand=r[2]!==null&&r[2]!==undefined?String(r[2]).trim():'';
+    if(!brand||brand==='null'||brand==='undefined')continue;
+    data.push({
+      startDate:sd,endDate:toDate(r[1]),brand,
+      ppcSales:toNum(r[4]),priorPpcSales:toNum(r[5]),
+      ppcSpend:toNum(r[6]),priorPpcSpend:toNum(r[7]),
+      impressions:toNum(r[16]),clicks:toNum(r[17]),
+      ctr:toNum(r[18]),cpc:toNum(r[19]),
+      conv:toNum(r[20]),ppcOrders:toNum(r[21]),ppcUnits:toNum(r[22]),
+      budget:budgetCol>=0?toNum(r[budgetCol]):0
+    });
+  }
+  return data;
+}
+
+function parseSpecialistFile(rows){
+  const hi=findHeaderRow(rows);
+  const hdr=rows[hi]||[];
+  function findCol(...keys){
+    for(const k of keys){
+      const idx=hdr.findIndex(c=>c!==null&&c!==undefined&&String(c).toLowerCase().includes(k));
+      if(idx>=0)return idx;
+    }
+    return -1;
+  }
+  const iSpec=findCol('specialist','name');
+  const iBrand=findCol('brand','store','client');
+  const iAcos=findCol('acos');
+  const iTacos=findCol('tacos');
+  const iRoas=findCol('roas');
+  const iCtr=findCol('ctr');
+  const iCvr=findCol('cvr','conv');
+  const iCpc=findCol('cpc');
+  const map={};
+  for(let i=hi+1;i<rows.length;i++){
+    const r=rows[i];if(!r||!r.length)continue;
+    const spec=iSpec>=0&&r[iSpec]!==null&&r[iSpec]!==undefined?String(r[iSpec]).trim():'';
+    const brand=iBrand>=0&&r[iBrand]!==null&&r[iBrand]!==undefined?String(r[iBrand]).trim():'';
+    if(!spec||spec==='null'||!brand||brand==='null')continue;
+    if(!map[spec])map[spec]=[];
+    if(!map[spec].includes(brand))map[spec].push(brand);
+    if(!state.kpiTargets[brand])state.kpiTargets[brand]={};
+    const t=state.kpiTargets[brand];
+    function safeTarget(idx){
+      if(idx<0||idx>=r.length||r[idx]===null||r[idx]===undefined||r[idx]==='')return null;
+      const v=parseFloat(String(r[idx]).replace(/[%,\s]/g,''));
+      return isNaN(v)?null:v;
+    }
+    const av=safeTarget(iAcos);if(av!==null)t.acos=av;
+    const tv=safeTarget(iTacos);if(tv!==null)t.tacos=tv;
+    const rv=safeTarget(iRoas);if(rv!==null)t.roas=rv;
+    const cv=safeTarget(iCtr);if(cv!==null)t.ctr=cv;
+    const vv=safeTarget(iCvr);if(vv!==null)t.cvr=vv;
+    const pv=safeTarget(iCpc);if(pv!==null)t.cpc=pv;
+  }
+  return map;
+}
+
+function parseKpiTargetsFile(rows){
+  const hi=findHeaderRow(rows);
+  const headers=(rows[hi]||[]).map(h=>h!==null&&h!==undefined?String(h).toLowerCase().trim():'');
+  const fCol=(...keys)=>{for(const k of keys){const idx=headers.findIndex(h=>h&&h.includes(k));if(idx>=0)return idx;}return -1;};
+  const iBrand=fCol('brand','store');
+  const iAcos=fCol('acos');const iTacos=fCol('tacos');const iRoas=fCol('roas');
+  const iCtr=fCol('ctr');const iCvr=fCol('cvr','conv');const iCpc=fCol('cpc');
+  const iSpend=fCol('spend');
+  const targets={};
+  for(let i=hi+1;i<rows.length;i++){
+    const r=rows[i];if(!r)continue;
+    const brand=iBrand>=0&&r[iBrand]?String(r[iBrand]).trim():'';if(!brand)continue;
+    targets[brand]={
+      acos:iAcos>=0&&r[iAcos]?toNum(r[iAcos]):null,
+      tacos:iTacos>=0&&r[iTacos]?toNum(r[iTacos]):null,
+      roas:iRoas>=0&&r[iRoas]?toNum(r[iRoas]):null,
+      ctr:iCtr>=0&&r[iCtr]?toNum(r[iCtr]):null,
+      cvr:iCvr>=0&&r[iCvr]?toNum(r[iCvr]):null,
+      cpc:iCpc>=0&&r[iCpc]?toNum(r[iCpc]):null,
+      spend:iSpend>=0&&r[iSpend]?toNum(r[iSpend]):null,
+    };
+  }
+  return targets;
+}
+
+
+// ═══════════════════════════════════════════════════════════
+// BUILD DATASET
+// ═══════════════════════════════════════════════════════════
+function buildDataset(salesRows,adsRows){
+  const adsMap={};
+  const adsKey=(brand,date)=>brand.trim().toLowerCase()+'|||'+date;
+  for(const a of adsRows){
+    const key=adsKey(a.brand,a.startDate);
+    if(!adsMap[key])adsMap[key]={...a};
+    else{
+      const x=adsMap[key];
+      x.ppcSales+=a.ppcSales;x.priorPpcSales+=a.priorPpcSales;
+      x.ppcSpend+=a.ppcSpend;x.priorPpcSpend+=a.priorPpcSpend;
+      x.impressions+=a.impressions;x.clicks+=a.clicks;x.ppcOrders+=a.ppcOrders;
+      if(a.budget)x.budget=(x.budget||0)+a.budget;
+    }
+  }
+  for(const k in adsMap){
+    const a=adsMap[k];
+    a.ctr=a.impressions>0?a.clicks/a.impressions*100:0;
+    a.cpc=a.clicks>0?a.ppcSpend/a.clicks:0;
+    a.conv=a.clicks>0?a.ppcOrders/a.clicks*100:0;
+  }
+  const brandMap={};
+  for(const s of salesRows){
+    if(!brandMap[s.brand])brandMap[s.brand]={};
+    const key=adsKey(s.brand,s.startDate);
+    const ads=adsMap[key]||{};
+    const ts=s.sales,to=s.orders,tu=s.units;
+    const ps=ads.ppcSales!==undefined?ads.ppcSales:s.adSales;
+    const psp=ads.ppcSpend!==undefined?ads.ppcSpend:s.adSpend;
+    const po=ads.ppcOrders||0;
+    const imp=ads.impressions||0,cl=ads.clicks||0,ctr=ads.ctr||0,cpc=ads.cpc||0,ppcCvr=ads.conv||0;
+    const orgS=Math.max(0,ts-ps),orgO=Math.max(0,to-po);
+    const costPerOrder=po>0?psp/po:0;
+    const ppcCpa=po>0?psp/po:0;
+    const totalCpa=to>0?ts/to:0;
+    const acos=ps>0?psp/ps*100:0,roas=psp>0?ps/psp:0,tacos=ts>0?psp/ts*100:0;
+    const orgPct=ts>0?orgS/ts*100:0,ppcPct=ts>0?ps/ts*100:0;
+    const prS=s.priorSales,prPS=ads.priorPpcSales||0,prPSp=ads.priorPpcSpend||0;
+    const prO=s.priorOrders||0,prPO=0;
+    const prAcos=prPS>0?prPSp/prPS*100:0,prRoas=prPSp>0?prPS/prPSp:0;
+    const prTacos=prS>0?prPSp/prS*100:0;
+    const sgPct=prS>0?(ts-prS)/prS*100:null;
+    const psdPct=prPS>0?(ps-prPS)/prPS*100:(ps>0?100:null);
+    const psspDct=prPSp>0?(psp-prPSp)/prPSp*100:(psp>0?100:null);
+    const acosDelta=prAcos>0?(acos-prAcos)/prAcos*100:null;
+    const roasDelta=prRoas>0?(roas-prRoas)/prRoas*100:null;
+    const tacosDelta=prTacos>0?(tacos-prTacos)/prTacos*100:null;
+    brandMap[s.brand][s.startDate]={
+      startDate:s.startDate,endDate:s.endDate,
+      totalSales:ts,totalOrders:to,totalUnits:tu,
+      ppcSales:ps,ppcSpend:psp,ppcOrders:po,
+      impressions:imp,clicks:cl,ctr,cpc,ppcCvr,
+      organicSales:orgS,organicOrders:orgO,
+      costPerOrder,ppcCpa,totalCpa,
+      acos,roas,tacos,organicPct:orgPct,ppcPct,
+      salesGrowthPct:sgPct,
+      priorTotalSales:prS,priorPpcSales:prPS,priorPpcSpend:prPSp,
+      ppcSalesDelta:psdPct,ppcSpendDelta:psspDct,
+      acosDelta,roasDelta,tacosDelta,
+      budget:ads.budget||0,
+    };
+  }
+  return brandMap;
+}
+
+function buildMtdDataset(salesRows,adsRows){
+  const byBrand={};
+  for(const s of salesRows){
+    if(!byBrand[s.brand])byBrand[s.brand]={brand:s.brand,sales:0,orders:0,units:0,endDate:s.endDate||null,startDate:s.startDate||null};
+    byBrand[s.brand].sales+=s.sales;
+    byBrand[s.brand].orders+=s.orders;
+    byBrand[s.brand].units+=s.units;
+    if(s.endDate&&(!byBrand[s.brand].endDate||s.endDate>byBrand[s.brand].endDate))byBrand[s.brand].endDate=s.endDate;
+    if(s.startDate&&(!byBrand[s.brand].startDate||s.startDate<byBrand[s.brand].startDate))byBrand[s.brand].startDate=s.startDate;
+  }
+  const adsByBrand={};
+  for(const a of adsRows){
+    if(!adsByBrand[a.brand])adsByBrand[a.brand]={ppcSales:0,ppcSpend:0,ppcOrders:0,impressions:0,clicks:0,budget:0,endDate:null};
+    adsByBrand[a.brand].ppcSales+=a.ppcSales;
+    adsByBrand[a.brand].ppcSpend+=a.ppcSpend;
+    adsByBrand[a.brand].ppcOrders+=a.ppcOrders;
+    adsByBrand[a.brand].impressions+=a.impressions;
+    adsByBrand[a.brand].clicks+=a.clicks;
+    adsByBrand[a.brand].budget+=a.budget||0;
+    if(a.endDate)adsByBrand[a.brand].endDate=a.endDate;
+  }
+  const result=[];
+  for(const brand in byBrand){
+    const s=byBrand[brand];
+    const a=adsByBrand[brand]||{};
+    const endDate=a.endDate||s.endDate||null;
+    result.push({brand,totalSales:s.sales,totalOrders:s.orders,totalUnits:s.units,
+      adSales:a.ppcSales||0,adSpend:a.ppcSpend||0,adOrders:a.ppcOrders||0,
+      impressions:a.impressions||0,clicks:a.clicks||0,budget:a.budget||0,
+      endDate,startDate:s.startDate||null});
+  }
+  return result;
+}
+
+function getAllPeriods(dataset){
+  const s=new Set();
+  for(const b in dataset)for(const d in dataset[b])s.add(d);
+  return Array.from(s).sort();
+}
+
+// ═══════════════════════════════════════════════════════════
+// LOAD DASHBOARD
+// ═══════════════════════════════════════════════════════════
+async function loadDashboard(){
+  const ld=document.getElementById('loading');ld.style.display='flex';
+  const setText=t=>document.getElementById('loading-text').textContent=t;
+  try{
+    setText('Reading WoW & MoM files…');
+    const [wbWS,wbWA,wbMS,wbMA]=await Promise.all([
+      readExcel(state.files['wow-sales']),readExcel(state.files['wow-ads']),
+      readExcel(state.files['mom-sales']),readExcel(state.files['mom-ads'])]);
+    setText('Building datasets…');
+    state.wowData=buildDataset(parseSalesFile(getRows(wbWS)),parseAdsFile(getRows(wbWA)));
+    state.momData=buildDataset(parseSalesFile(getRows(wbMS)),parseAdsFile(getRows(wbMA)));
+    state.wowPeriods=getAllPeriods(state.wowData);
+    state.momPeriods=getAllPeriods(state.momData);
+
+    if(state.files['mtd-sales']&&state.files['mtd-ads']){
+      setText('Processing MTD data…');
+      const [wbMTS,wbMTA]=await Promise.all([readExcel(state.files['mtd-sales']),readExcel(state.files['mtd-ads'])]);
+      state.mtdData=buildMtdDataset(parseMtdSalesFile(getRows(wbMTS)),parseMtdAdsFile(getRows(wbMTA)));
+      document.getElementById('tab-mtd').style.display='';
+    }
+    if(state.files['specialist']){
+      setText('Loading specialist config…');
+      const wbSP=await readExcel(state.files['specialist']);
+      state.specialistMap=parseSpecialistFile(getRows(wbSP));
+    }
+    if(state.files['kpi-targets']){
+      setText('Loading KPI targets…');
+      const wbKPI=await readExcel(state.files['kpi-targets']);
+      state.kpiTargets=parseKpiTargetsFile(getRows(wbKPI));
+    }
+    if(Object.keys(state.specialistMap).length>0){
+      document.getElementById('tab-spec').style.display='';
+      state.specName=Object.keys(state.specialistMap)[0];
+    }
+    document.getElementById('upload-screen').style.display='none';
+    document.getElementById('dashboard').style.display='block';
+    state.mode='wow';
+    updateTabUI();
+    populatePeriodSelect();
+    renderAll();
+  }catch(err){alert('Error: '+err.message+'\n\nCheck browser console for details.');console.error(err);}
+  finally{ld.style.display='none';}
+}
+
+function updateTabUI(){
+  const modes=['wow','mom','mtd','spec'];
+  document.querySelectorAll('.tab').forEach((t,i)=>{t.classList.toggle('active',modes[i]===state.mode);});
+  const ps=document.getElementById('period-select');
+  ps.style.display=(state.mode==='mtd'||state.mode==='spec')?'none':'';
+}
+function switchTab(mode){
+  state.mode=mode;state.tablePage=0;state.specPage=0;
+  updateTabUI();
+  if(mode!=='mtd'&&mode!=='spec')populatePeriodSelect();
+  renderAll();
+}
+function populatePeriodSelect(){
+  const sel=document.getElementById('period-select');
+  const periods=state.mode==='wow'?state.wowPeriods:state.momPeriods;
+  sel.innerHTML='';
+  [...periods].reverse().forEach(p=>{
+    const o=document.createElement('option');o.value=p;
+    o.textContent=fmtPeriodLabel(p,state.mode);sel.appendChild(o);
+  });
+  if(periods.length){state.selectedPeriod=[...periods].pop();sel.value=state.selectedPeriod;}
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER ROUTER
+// ═══════════════════════════════════════════════════════════
+function renderAll(){
+  const sel=document.getElementById('period-select');
+  if(sel&&sel.value)state.selectedPeriod=sel.value;
+  if(!state.selectedPeriod&&(state.wowPeriods.length||state.momPeriods.length)){
+    const p=state.mode==='wow'?state.wowPeriods:state.momPeriods;
+    state.selectedPeriod=p[p.length-1]||null;
+  }
+  destroyCharts();
+  const main=document.getElementById('main-content');
+  if(state.mode==='mtd'){main.innerHTML=renderMtdTab();return;}
+  if(state.mode==='spec'){main.innerHTML=renderSpecTab();buildSpecCharts();return;}
+  main.innerHTML=renderSummary()+renderCallouts()+renderSpotlight()+renderTable();
+  bindSpotlightBrand();
+  buildAllCharts();
+}
+
+// ═══════════════════════════════════════════════════════════
+// FORMAT HELPERS
+// ═══════════════════════════════════════════════════════════
+function fmt$(v){if(v===null||v===undefined)return'—';if(Math.abs(v)>=1e6)return'$'+(v/1e6).toFixed(2)+'M';if(Math.abs(v)>=1000)return'$'+(v/1000).toFixed(1)+'K';return'$'+v.toFixed(2);}
+function fmtN(v,d=0){if(v===null||v===undefined)return'—';return Number(v).toLocaleString('en-US',{maximumFractionDigits:d});}
+function fmtPct(v,d=1){if(v===null||v===undefined)return'—';return v.toFixed(d)+'%';}
+function fmtX(v){if(v===null||v===undefined)return'—';return v.toFixed(2)+'x';}
+function fmtDelta(v,inv=false){
+  if(v===null||v===undefined)return'';
+  const good=inv?v<0:v>0;
+  const cls=Math.abs(v)<0.5?'neutral':(good?'up':'down');
+  return'<span class="delta '+cls+'">'+(v>0?'+':'')+v.toFixed(1)+'%</span>';
+}
+function fmtPeriodLabel(ds,mode){
+  const d=new Date(ds+'T00:00:00');
+  if(mode==='mom'||mode==='mtd')return d.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const e=new Date(d);e.setDate(e.getDate()+6);
+  return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' – '+e.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+}
+function getWeekLabel(ds){return new Date(ds+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});}
+function getCurrentData(){const d=state.mode==='wow'||state.mode==='spec'?state.wowData:state.momData;return d||{};}
+function getBrandsForPeriod(period,data){data=data||getCurrentData();if(!data)return[];return Object.keys(data).filter(b=>data[b]&&data[b][period]).sort();}
+function getTarget(brand,key){const t=state.kpiTargets[brand];return t?t[key]:null;}
+function targetBadge(val,target,inv){
+  if(target===null||target===undefined)return'';
+  const good=inv?val<=target:val>=target;
+  return'<span class="mc-target '+(good?'on-track':'off-track')+'">'+(good?'✓ On target':'✗ Target: '+target)+'</span>';
+}
+
+// ═══════════════════════════════════════════════════════════
+// OVERALL SUMMARY
+// ═══════════════════════════════════════════════════════════
+function renderSummary(){
+  const data=getCurrentData(),period=state.selectedPeriod;
+  if(!period)return'';
+  const brands=getBrandsForPeriod(period);
+  let ts=0,to=0,tu=0,ps=0,psp=0,po=0,imp=0,cl=0,prTs=0,prPs=0,prPsp=0;
+  for(const b of brands){
+    const m=data[b][period];if(!m)continue;
+    ts+=m.totalSales;to+=m.totalOrders;tu+=m.totalUnits;
+    ps+=m.ppcSales;psp+=m.ppcSpend;po+=m.ppcOrders;
+    imp+=m.impressions;cl+=m.clicks;
+    prTs+=m.priorTotalSales||0;prPs+=m.priorPpcSales||0;prPsp+=m.priorPpcSpend||0;
+  }
+  const acos=ps>0?psp/ps*100:0,roas=psp>0?ps/psp:0,tacos=ts>0?psp/ts*100:0;
+  const ctr=imp>0?cl/imp*100:0,cpc=cl>0?psp/cl:0;
+  const sgPct=prTs>0?(ts-prTs)/prTs*100:null;
+  const psPct=prPs>0?(ps-prPs)/prPs*100:null;
+  const pspPct=prPsp>0?(psp-prPsp)/prPsp*100:null;
+  const label=state.mode==='wow'?'WoW':'MoM';
+  function sc(lbl,val,delta,inv){
+    const pv=delta!==null&&delta!==undefined?parseFloat(delta):null;
+    const good=inv?pv<0:pv>0;
+    const dcls=pv===null?'neutral':Math.abs(pv)<0.5?'neutral':good?'up':'down';
+    const ds=pv!==null?'<div class="sum-delta '+dcls+'">'+(pv>0?'+':'')+pv.toFixed(1)+'% vs prior</div>':'';
+    return'<div class="sum-card"><div class="sum-label">'+lbl+'</div><div class="sum-val">'+val+'</div>'+ds+'</div>';
+  }
+  return'<div class="sec-header"><div class="sec-title">📋 Overall Summary</div><span class="period-badge">'+label+' · '+fmtPeriodLabel(period,state.mode)+' · '+brands.length+' brands</span></div>'
+    +'<div class="summary-grid">'
+    +sc('Total Sales',fmt$(ts),sgPct,false)
+    +sc('Total Orders',fmtN(to),null,false)
+    +sc('Total Units',fmtN(tu),null,false)
+    +sc('PPC Sales',fmt$(ps),psPct,false)
+    +sc('PPC Spend',fmt$(psp),pspPct,true)
+    +sc('ACOS',fmtPct(acos,1),null,true)
+    +sc('ROAS',fmtX(roas),null,false)
+    +sc('TACOS',fmtPct(tacos,2),null,true)
+    +sc('Impressions',fmtN(imp),null,false)
+    +sc('Clicks',fmtN(cl),null,false)
+    +sc('CTR',fmtPct(ctr,2),null,false)
+    +sc('CPC',fmt$(cpc),null,true)
+    +'</div><div class="divider"></div>';
+}
+
+// ═══════════════════════════════════════════════════════════
+// CALLOUTS — TABLE FORMAT
+// ═══════════════════════════════════════════════════════════
+function renderCallouts(){
+  const data=getCurrentData(),period=state.selectedPeriod;
+  if(!period)return'';
+  const brands=getBrandsForPeriod(period);
+  const groups={
+    salesGain:{title:'🚀 Total Sales Growth (>10% gain)',color:'green',rows:[]},
+    salesDrop:{title:'📉 Total Sales Decline (>10% drop)',color:'red',rows:[]},
+    spendSpike:{title:'⚠️ Ad Spend Spike (>10% increase)',color:'orange',rows:[]},
+    spendDrop:{title:'📉 Ad Spend Decrease (>10% drop)',color:'yellow',rows:[]},
+    adSalesGain:{title:'📊 Ad Sales Increase (>10% increase)',color:'blue',rows:[]},
+    adSalesDrop:{title:'🎯 Ad Sales Decline (>10% drop)',color:'red',rows:[]},
+  };
+  for(const brand of brands){
+    const m=data[brand][period];if(!m)continue;
+    if(m.salesGrowthPct!==null&&m.salesGrowthPct>10)
+      groups.salesGain.rows.push({brand,delta:m.salesGrowthPct,curr:m.totalSales,prior:m.priorTotalSales,metric:'Total Sales'});
+    if(m.salesGrowthPct!==null&&m.salesGrowthPct<-10)
+      groups.salesDrop.rows.push({brand,delta:m.salesGrowthPct,curr:m.totalSales,prior:m.priorTotalSales,metric:'Total Sales'});
+    if(m.ppcSpendDelta!==null&&m.ppcSpendDelta>10&&m.ppcSpend>0)
+      groups.spendSpike.rows.push({brand,delta:m.ppcSpendDelta,curr:m.ppcSpend,prior:m.priorPpcSpend,metric:'Ad Spend',newActivity:m.priorPpcSpend===0});
+    if(m.ppcSpendDelta!==null&&m.ppcSpendDelta<-10&&m.priorPpcSpend>0)
+      groups.spendDrop.rows.push({brand,delta:m.ppcSpendDelta,curr:m.ppcSpend,prior:m.priorPpcSpend,metric:'Ad Spend'});
+    if(m.ppcSalesDelta!==null&&m.ppcSalesDelta>10&&m.ppcSales>0)
+      groups.adSalesGain.rows.push({brand,delta:m.ppcSalesDelta,curr:m.ppcSales,prior:m.priorPpcSales,metric:'Ad Sales',newActivity:m.priorPpcSales===0});
+    if(m.ppcSalesDelta!==null&&m.ppcSalesDelta<-10&&m.priorPpcSales>0)
+      groups.adSalesDrop.rows.push({brand,delta:m.ppcSalesDelta,curr:m.ppcSales,prior:m.priorPpcSales,metric:'Ad Sales'});
+  }
+  const label=state.mode==='wow'?'Current Week vs Previous Week':'Current Month vs Previous Month';
+  let html='<div class="sec-header"><div class="sec-title">🚨 Brand Callouts</div><span class="period-badge">'+label+'</span></div>'
+    +'<div class="callout-section">';
+  let anyAlert=false;
+  for(const gk in groups){
+    const g=groups[gk];
+    if(g.rows.length===0)continue;
+    anyAlert=true;
+    g.rows.sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
+    const isPositive=gk==='salesGain'||gk==='adSalesGain';
+    html+='<div class="callout-group-block">'
+      +'<div class="cg-hdr"><span class="cg-title">'+g.title+'</span>'
+      +'<span class="cg-count '+g.color+'">'+g.rows.length+' brand'+(g.rows.length>1?'s':'')+'</span></div>'
+      +'<div class="callout-table-wrap"><table class="callout-table"><thead><tr>'
+      +'<th>Brand</th><th>'+g.rows[0].metric+'</th><th>Prior</th><th>Change</th>'
+      +'</tr></thead><tbody>';
+    for(const r of g.rows){
+      const sign=r.delta>0?'+':'';
+      const dcls=isPositive?'up':'down';
+      const displayDelta=r.newActivity?'NEW':sign+Math.abs(r.delta).toFixed(1)+'%';
+      html+='<tr><td>'+r.brand+'</td><td>'+fmt$(r.curr)+'</td><td>'+(r.prior>0?fmt$(r.prior):'—')+'</td>'
+        +'<td><span class="delta '+dcls+'">'+displayDelta+'</span></td></tr>';
+    }
+    html+='</tbody></table></div></div>';
+  }
+  if(!anyAlert)html+='<div class="no-alerts">✅ All brands within thresholds — no flags for this period.</div>';
+  html+='</div><div class="divider"></div>';
+  return html;
+}
+
+// ═══════════════════════════════════════════════════════════
+// TABLE — REORDERED COLUMNS
+// ═══════════════════════════════════════════════════════════
+const COLS=[
+  {key:'brand',label:'Brand',fmt:v=>v,sticky:true},
+  {key:'totalSales',label:'Total Sales',fmt:fmt$,showDelta:'salesGrowthPct'},
+  {key:'ppcSales',label:'PPC Sales',fmt:fmt$,showDelta:'ppcSalesDelta'},
+  {key:'ppcSpend',label:'PPC Spend',fmt:fmt$,showDelta:'ppcSpendDelta',inv:true},
+  {key:'acos',label:'ACOS',fmt:v=>fmtPct(v,1),showDelta:'acosDelta',inv:true},
+  {key:'tacos',label:'TACOS',fmt:v=>fmtPct(v,2),showDelta:'tacosDelta',inv:true},
+  {key:'roas',label:'ROAS',fmt:fmtX,showDelta:'roasDelta'},
+  {key:'ppcCvr',label:'PPC CVR',fmt:v=>fmtPct(v,2)},
+  {key:'ctr',label:'CTR',fmt:v=>fmtPct(v,2)},
+  {key:'cpc',label:'CPC',fmt:fmt$,inv:true},
+  {key:'totalOrders',label:'Orders',fmt:fmtN},
+  {key:'totalUnits',label:'Units',fmt:fmtN},
+  {key:'ppcOrders',label:'PPC Orders',fmt:fmtN},
+  {key:'impressions',label:'Impressions',fmt:v=>fmtN(v,0)},
+  {key:'clicks',label:'Clicks',fmt:fmtN},
+  {key:'ppcCpa',label:'PPC CPA',fmt:fmt$,inv:true},
+  {key:'totalCpa',label:'Total CPA',fmt:fmt$,inv:true},
+  {key:'organicSales',label:'Organic Sales',fmt:fmt$},
+  {key:'organicOrders',label:'Org. Orders',fmt:fmtN},
+  {key:'organicPct',label:'Organic %',fmt:v=>fmtPct(v,1)},
+  {key:'ppcPct',label:'PPC Sale %',fmt:v=>fmtPct(v,1)},
+  {key:'costPerOrder',label:'Cost/PPC Order',fmt:fmt$,inv:true},
+];
+
+function buildTableHTML(rows,idPrefix,sortColKey,sortDirVal,pageIdx,pgSize,onSort,onPage,onSearch,searchId){
+  rows.sort((a,b)=>{
+    let va=a[sortColKey],vb=b[sortColKey];
+    if(sortColKey==='brand'){va=va||'';vb=vb||'';return sortDirVal==='asc'?va.localeCompare(vb):vb.localeCompare(va);}
+    va=va||0;vb=vb||0;return sortDirVal==='asc'?va-vb:vb-va;
+  });
+  const total=rows.length,pages=Math.ceil(total/pgSize)||1;
+  const start=pageIdx*pgSize;
+  const pageRows=rows.slice(start,start+pgSize);
+  let html='<div class="table-wrap"><table><thead><tr>';
+  for(const c of COLS){
+    const sa=sortColKey===c.key;
+    html+='<th class="'+(sa?(sortDirVal==='asc'?'sort-asc':'sort-desc'):'')+'" onclick="'+onSort+'(\''+c.key+'\')">'+c.label+'</th>';
+  }
+  html+='</tr></thead><tbody id="'+idPrefix+'-body">';
+  for(const row of pageRows){
+    const sg=row.salesGrowthPct;
+    const rbg=sg!==null?(sg<-10?'background:rgba(185,28,28,.04)':sg>10?'background:rgba(4,120,87,.03)':''):'';
+    const safeBrand=row.brand||'';
+    html+='<tr data-brand="'+escAttr(safeBrand)+'" style="'+rbg+'">';
+    for(const c of COLS){
+      if(c.key==='brand'){html+='<td>'+esc(safeBrand)+'</td>';continue;}
+      const v=row[c.key];
+      let disp=v!==null&&v!==undefined?c.fmt(v):'<span class="no-data">—</span>';
+      let d='';
+      if(c.showDelta){const dv=row[c.showDelta];if(dv!==null&&dv!==undefined)d=fmtDelta(dv,c.inv||false);}
+      html+='<td>'+disp+d+'</td>';
+    }
+    html+='</tr>';
+  }
+  html+='</tbody></table></div>'
+    +'<div class="pagination">'
+    +'<button class="page-btn" onclick="'+onPage+'(-1)" '+(pageIdx===0?'disabled':'')+'>← Prev</button>'
+    +'<span class="page-info">Page '+(pageIdx+1)+' of '+pages+' · '+total+' brands · Showing '+(start+1)+'–'+Math.min(start+pgSize,total)+'</span>'
+    +'<button class="page-btn" onclick="'+onPage+'(1)" '+(pageIdx>=pages-1?'disabled':'')+'>Next →</button>'
+    +'</div>';
+  return html;
+}
+
+function renderTable(){
+  const data=getCurrentData(),period=state.selectedPeriod;
+  if(!period)return'';
+  const brands=getBrandsForPeriod(period);
+  const rows=brands.map(b=>({brand:b,...data[b][period]}));
+  return'<div class="sec-header">'
+    +'<div class="sec-title">All Brands Overview</div>'
+    +'<input class="search-box" id="brand-search" placeholder="Search brand…" oninput="filterTable()" />'
+    +'<span class="period-badge">'+fmtPeriodLabel(period,state.mode)+'</span>'
+    +'</div>'
+    +buildTableHTML(rows,'main',state.sortCol,state.sortDir,state.tablePage,state.pageSize,'doSort','changePage','filterTable','brand-search')
+    +'<div class="divider"></div>';
+}
+
+function doSort(col){if(state.sortCol===col)state.sortDir=state.sortDir==='desc'?'asc':'desc';else{state.sortCol=col;state.sortDir='desc';}state.tablePage=0;renderAll();}
+function changePage(dir){state.tablePage+=dir;renderAll();}
+function filterTable(){
+  const q=(document.getElementById('brand-search').value||'').toLowerCase();
+  document.querySelectorAll('#main-body tr').forEach(tr=>{if(!tr.dataset||!tr.dataset.brand)return;tr.style.display=tr.dataset.brand.toLowerCase().includes(q)?'':'none';});
+}
+
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escAttr(s){return esc(s).replace(/"/g,'&quot;');}
+
+// ═══════════════════════════════════════════════════════════
+// SPOTLIGHT — TWO-COLUMN LAYOUT
+// ═══════════════════════════════════════════════════════════
+function renderSpotlight(brandsOverride,dataOverride,idSuffix){
+  idSuffix=idSuffix||'';
+  const data=dataOverride||getCurrentData();
+  const period=state.selectedPeriod;
+  if(!period)return'';
+  const brands=brandsOverride||getBrandsForPeriod(period,data);
+  if(!brands.length)return'';
+  const first=brands[0];
+  return'<div class="sec-header">'
+    +'<div class="sec-title">🔍 Brand Spotlight</div>'
+    +'<select class="ctrl-sel" id="spotlight-brand'+idSuffix+'" onchange="updateSpotlight(\''+idSuffix+'\')">'
+    +brands.map(b=>'<option value="'+escAttr(b)+'">'+esc(b)+'</option>').join('')
+    +'</select>'
+    +'<span class="period-badge">'+fmtPeriodLabel(period,state.mode)+'</span>'
+    +'</div>'
+    +'<div id="spotlight-body'+idSuffix+'">'+buildSpotlightBody(first,idSuffix,data)+'</div>';
+}
+
+function bindSpotlightBrand(idSuffix){
+  idSuffix=idSuffix||'';
+  const sel=document.getElementById('spotlight-brand'+idSuffix);
+  if(sel)sel.onchange=()=>updateSpotlight(idSuffix);
+}
+function updateSpotlight(idSuffix){
+  idSuffix=idSuffix||'';
+  const sel=document.getElementById('spotlight-brand'+idSuffix);if(!sel)return;
+  const brand=sel.value;
+  const prefix=idSuffix?'ch'+idSuffix+'-':'ch-';
+  const chartIds=['sales-organic','orders','ppc-spend','acos-tacos','ppc-cpa','org-ppc-mix','roas','imp-clicks','cvr-ctr','cpc'];
+  for(const id of chartIds){const key=prefix+id;if(state.chartInstances[key]){state.chartInstances[key].destroy();delete state.chartInstances[key];}}
+  const data=(idSuffix==='spec')?state.wowData:getCurrentData();
+  const body=document.getElementById('spotlight-body'+idSuffix);
+  if(!body)return;
+  body.innerHTML=buildSpotlightBody(brand,idSuffix,data);
+  buildAllCharts(idSuffix);
+  if(idSuffix==='spec'){updateSpecMtd(brand);}
+}
+
+function buildKpiTargetTable(brand){
+  const tgt=state.kpiTargets[brand];
+  if(!tgt)return'';
+  const hastargets=Object.values(tgt).some(v=>v!==null&&v!==undefined);
+  if(!hastargets)return'';
+  const mtdRow=state.mtdData?state.mtdData.find(d=>d&&d.brand===brand):null;
+  const momP=state.momPeriods||[];
+  const latestMom=momP.length>=1?momP[momP.length-1]:null;
+  const priorMom=momP.length>=2?momP[momP.length-2]:null;
+  const momCurr=latestMom&&state.momData&&state.momData[brand]?state.momData[brand][latestMom]:null;
+  const momPrior=priorMom&&state.momData&&state.momData[brand]?state.momData[brand][priorMom]:null;
+  let mtdAcos=null,mtdTacos=null,mtdRoas=null,mtdCtr=null,mtdCpc=null;
+  if(mtdRow){
+    const{adSales=0,adSpend=0,totalSales=0,clicks=0,impressions=0}=mtdRow;
+    if(adSales>0)mtdAcos=adSpend/adSales*100;
+    if(totalSales>0)mtdTacos=adSpend/totalSales*100;
+    if(adSpend>0&&adSales>0)mtdRoas=adSales/adSpend;
+    if(impressions>0)mtdCtr=clicks/impressions*100;
+    if(clicks>0)mtdCpc=adSpend/clicks;
+  }
+  const kpis=[
+    {key:'acos',label:'ACOS',target:tgt.acos,mtd:mtdAcos,curr:momCurr?momCurr.acos:null,prior:momPrior?momPrior.acos:null,fmt:v=>fmtPct(v,1),inv:true},
+    {key:'tacos',label:'TACOS',target:tgt.tacos,mtd:mtdTacos,curr:momCurr?momCurr.tacos:null,prior:momPrior?momPrior.tacos:null,fmt:v=>fmtPct(v,2),inv:true},
+    {key:'roas',label:'ROAS',target:tgt.roas,mtd:mtdRoas,curr:momCurr?momCurr.roas:null,prior:momPrior?momPrior.roas:null,fmt:v=>fmtX(v),inv:false},
+    {key:'ctr',label:'CTR',target:tgt.ctr,mtd:mtdCtr,curr:momCurr?momCurr.ctr:null,prior:momPrior?momPrior.ctr:null,fmt:v=>fmtPct(v,2),inv:false},
+    {key:'cpc',label:'CPC',target:tgt.cpc,mtd:mtdCpc,curr:momCurr?momCurr.cpc:null,prior:momPrior?momPrior.cpc:null,fmt:v=>fmt$(v),inv:true},
+  ].filter(k=>k.target!==null&&k.target!==undefined);
+  if(!kpis.length)return'';
+  let html='<div class="kpi-target-table-wrap">'
+    +'<div class="kpi-table-title">🎯 KPI Targets vs Performance</div>'
+    +'<table class="kpi-target-table"><thead><tr>'
+    +'<th>KPI</th><th>Target</th><th>MTD Actual</th><th>Last Month</th><th>vs Prior Month</th>'
+    +'</tr></thead><tbody>';
+  for(const k of kpis){
+    const mtdOk=k.mtd!==null?(k.inv?k.mtd<=k.target:k.mtd>=k.target):null;
+    const mtdCls=mtdOk===null?'':(mtdOk?'kpi-good':'kpi-bad');
+    let momDelta=null;
+    if(k.curr!==null&&k.curr!==undefined&&k.prior!==null&&k.prior!==undefined&&k.prior!==0)
+      momDelta=(k.curr-k.prior)/k.prior*100;
+    const dGood=momDelta!==null?(k.inv?momDelta<0:momDelta>0):null;
+    const dCls=momDelta===null?'neutral':Math.abs(momDelta)<0.5?'neutral':(dGood?'up':'down');
+    html+='<tr>'
+      +'<td class="kpi-name">'+k.label+'</td>'
+      +'<td class="kpi-target-val">'+k.fmt(k.target)+'</td>'
+      +'<td class="kpi-mtd '+mtdCls+'">'+(k.mtd!==null?k.fmt(k.mtd):'—')+'</td>'
+      +'<td class="kpi-mom">'+(k.curr!==null?k.fmt(k.curr):'—')+'</td>'
+      +'<td><span class="delta '+dCls+'">'+(momDelta!==null?(momDelta>0?'+':'')+momDelta.toFixed(1)+'%':'—')+'</span></td>'
+      +'</tr>';
+  }
+  html+='</tbody></table></div>';
+  return html;
+}
+function buildSpotlightBody(brand,idSuffix,data){
+  idSuffix=idSuffix||'';
+  data=data||getCurrentData();
+  const period=state.selectedPeriod;
+  const m=data[brand]&&data[brand][period];
+  if(!m)return'<div class="empty-state">No data for this brand/period.</div>';
+  const periods=state.mode==='wow'||idSuffix?state.wowPeriods:state.momPeriods;
+  let curIdx=periods.indexOf(period);
+  if(curIdx<0)curIdx=periods.length-1;
+  const trendPeriods=periods.slice(Math.max(0,curIdx-7),curIdx+1);
+  const trendData=trendPeriods.map(p=>({p,d:data[brand]&&data[brand][p]?data[brand][p]:null}));
+  const labels=trendPeriods.map(p=>getWeekLabel(p));
+  const td=key=>trendData.map(x=>x.d?Number((x.d[key]||0).toFixed(2)):null);
+  const pfx=idSuffix?'ch'+idSuffix+'-':'ch-';
+  const chartJson=JSON.stringify({
+    labels,
+    sales:td('totalSales'),orders:td('totalOrders'),
+    ppcSales:td('ppcSales'),ppcSpend:td('ppcSpend'),
+    acos:td('acos'),roas:td('roas'),tacos:td('tacos'),
+    impressions:td('impressions'),clicks:td('clicks'),
+    ppcCvr:td('ppcCvr'),ctr:td('ctr'),cpc:td('cpc'),
+    organicSales:td('organicSales'),organicPct:td('organicPct'),
+    ppcPct:td('ppcPct'),
+    ppcCpa:td('ppcCpa'),
+  });
+
+  const tgt=state.kpiTargets[brand]||{};
+  function sc(label,val,delta,inv,sub,targetKey){
+    const pv=delta!==null&&delta!==undefined?parseFloat(delta):null;
+    const good=inv?pv<0:pv>0;
+    const dcls=pv===null?'neutral':Math.abs(pv)<0.5?'neutral':good?'up':'down';
+    const ds=pv!==null?'<span class="mc-delta '+dcls+'">'+(pv>0?'+':'')+pv.toFixed(1)+'%</span>':'';
+    const tgVal=targetKey?tgt[targetKey]:null;
+    const tgBadge=tgVal!==null&&tgVal!==undefined?targetBadge(parseFloat(val)||0,tgVal,inv):'';
+    return'<div class="metric-card">'
+      +'<div class="mc-label">'+label+'</div>'
+      +'<div class="mc-row"><div class="mc-value">'+val+'</div>'+ds+'</div>'
+      +(sub?'<div class="mc-sub">'+sub+'</div>':'')
+      +tgBadge
+      +'</div>';
+  }
+  function chartCard(id,title){
+    return'<div class="chart-card">'
+      +'<div class="chart-card-title">'+title+'</div>'
+      +'<div class="chart-canvas-wrap"><canvas id="'+pfx+id+'"></canvas></div>'
+      +'</div>';
+  }
+
+  let html='<div id="scd'+idSuffix+'" data-charts=\''+chartJson+'\' data-prefix="'+pfx+'" style="display:none"></div>';
+
+  html+=buildKpiTargetTable(brand);
+
+  html+='<div class="group-title">💰 Revenue & Volume</div>'
+    +'<div class="spotlight-group">'
+    +'<div class="spotlight-scorecards">'
+    +sc('Total Sales',fmt$(m.totalSales),m.salesGrowthPct,false,'Prior: '+fmt$(m.priorTotalSales))
+    +sc('Total Orders',fmtN(m.totalOrders),null,false,'Units: '+fmtN(m.totalUnits))
+    +sc('Total Units',fmtN(m.totalUnits),null,false,'AOV: '+fmt$(m.totalSales/Math.max(m.totalOrders,1)))
+    +sc('Sales Growth',m.salesGrowthPct!==null?(m.salesGrowthPct>0?'+':'')+m.salesGrowthPct.toFixed(1)+'%':'—',m.salesGrowthPct,false,'vs prior period')
+    +'</div>'
+    +'<div class="spotlight-charts">'
+    +chartCard('sales-organic','Total Sales vs Organic Sales')
+    +chartCard('orders','Weekly Orders Trend')
+    +'</div></div>';
+
+  html+='<div class="group-title">🎯 PPC Performance</div>'
+    +'<div class="spotlight-group">'
+    +'<div class="spotlight-scorecards">'
+    +sc('PPC Sales',fmt$(m.ppcSales),m.ppcSalesDelta,false,fmtPct(m.ppcPct)+' of total')
+    +sc('PPC Spend',fmt$(m.ppcSpend),m.ppcSpendDelta,true,'CPC: '+fmt$(m.cpc),'spend')
+    +sc('PPC Orders',fmtN(m.ppcOrders),null,false,'CVR: '+fmtPct(m.ppcCvr,2))
+    +sc('ACOS',fmtPct(m.acos,1),m.acosDelta,true,'ROAS: '+fmtX(m.roas),'acos')
+    +sc('TACOS',fmtPct(m.tacos,2),m.tacosDelta,true,'Total ad cost ratio','tacos')
+    +sc('PPC CPA',fmt$(m.ppcCpa),null,true,'Spend / PPC orders')
+    +'</div>'
+    +'<div class="spotlight-charts">'
+    +chartCard('ppc-spend','PPC Sales vs PPC Spend')
+    +chartCard('acos-tacos','ACOS & TACOS (%)')
+    +chartCard('ppc-cpa','PPC CPA Trend')
+    +'</div></div>';
+
+  html+='<div class="group-title">🌱 Organic Performance</div>'
+    +'<div class="spotlight-group">'
+    +'<div class="spotlight-scorecards">'
+    +sc('Organic Sales',fmt$(m.organicSales),null,false,fmtPct(m.organicPct)+' of total')
+    +sc('Organic Orders',fmtN(m.organicOrders),null,false,Math.round(m.organicOrders/Math.max(m.totalOrders,1)*100)+'% of orders')
+    +sc('Organic Sale %',fmtPct(m.organicPct,1),null,false,'vs total sales')
+    +sc('PPC Sale %',fmtPct(m.ppcPct,1),null,false,'vs total sales')
+    +'</div>'
+    +'<div class="spotlight-charts">'
+    +chartCard('org-ppc-mix','Organic % vs PPC % Mix')
+    +chartCard('roas','ROAS Trend')
+    +'</div></div>';
+
+  html+='<div class="group-title">👁 Visibility & Efficiency</div>'
+    +'<div class="spotlight-group">'
+    +'<div class="spotlight-scorecards">'
+    +sc('Impressions',fmtN(m.impressions),null,false,'Ad impressions')
+    +sc('Clicks',fmtN(m.clicks),null,false,'CTR: '+fmtPct(m.ctr,2))
+    +sc('CTR',fmtPct(m.ctr,2),null,false,'Click-through rate','ctr')
+    +sc('CPC',fmt$(m.cpc),null,true,'Cost per click','cpc')
+    +sc('PPC CVR',fmtPct(m.ppcCvr,2),null,false,'Conversion rate','cvr')
+    +sc('Cost/PPC Order',fmt$(m.costPerOrder),null,true,'Spend ÷ PPC orders')
+    +'</div>'
+    +'<div class="spotlight-charts">'
+    +chartCard('imp-clicks','Impressions & Clicks')
+    +chartCard('cvr-ctr','PPC CVR & CTR (%)')
+    +chartCard('cpc','CPC Trend')
+    +'</div></div>';
+
+  return html;
+}
+
+// ═══════════════════════════════════════════════════════════
+// CHARTS
+// ═══════════════════════════════════════════════════════════
+const CC={
+  blue:'rgba(29,78,216,1)',blueA:'rgba(29,78,216,0.1)',
+  green:'rgba(4,120,87,1)',greenA:'rgba(4,120,87,0.1)',
+  red:'rgba(185,28,28,1)',redA:'rgba(185,28,28,0.1)',
+  yellow:'rgba(180,83,9,1)',
+  purple:'rgba(109,40,217,1)',purpleA:'rgba(109,40,217,0.1)',
+  orange:'rgba(194,65,12,1)',
+};
+const CD={
+  responsive:true,maintainAspectRatio:false,
+  plugins:{
+    legend:{display:true,position:'top',labels:{color:'#374151',font:{family:'DM Mono',size:10},boxWidth:8,padding:8}},
+    tooltip:{backgroundColor:'#ffffff',titleColor:'#111827',bodyColor:'#374151',borderColor:'#cdd3e8',borderWidth:1,titleFont:{family:'Lato',size:10},bodyFont:{family:'DM Mono',size:9}},
+  },
+  scales:{
+    x:{grid:{color:'rgba(200,210,230,0.6)'},ticks:{color:'#6b7280',font:{family:'DM Mono',size:9}}},
+    y:{grid:{color:'rgba(200,210,230,0.6)'},ticks:{color:'#6b7280',font:{family:'DM Mono',size:9}}},
+  },
+};
+function mkChart(id,cfg){
+  const el=document.getElementById(id);if(!el)return;
+  if(state.chartInstances[id]){state.chartInstances[id].destroy();}
+  try{state.chartInstances[id]=new Chart(el,cfg);}catch(e){console.warn('Chart error',id,e);}
+}
+function destroyCharts(){for(const id in state.chartInstances){try{state.chartInstances[id].destroy();}catch(e){}}state.chartInstances={};}
+function line(label,data,color,yID){
+  return{type:'line',label,data,borderColor:color,backgroundColor:color.replace('1)','0.08)'),borderWidth:2,pointRadius:2,pointHoverRadius:4,fill:false,tension:0.3,yAxisID:yID||'y'};
+}
+function bar(label,data,color){
+  return{type:'bar',label,data,backgroundColor:color.replace('1)','0.55)'),borderColor:color,borderWidth:1,borderRadius:3};
+}
+function yFmt(cb){return{...CD.scales.y,ticks:{...CD.scales.y.ticks,callback:cb}};}
+function dualScale(yCb,y1Cb){
+  return{x:CD.scales.x,
+    y:{...CD.scales.y,position:'left',ticks:{...CD.scales.y.ticks,callback:yCb}},
+    y1:{...CD.scales.y,position:'right',grid:{display:false},ticks:{...CD.scales.y.ticks,callback:y1Cb}}};
+}
+
+function buildAllCharts(idSuffix){
+  idSuffix=idSuffix||'';
+  const scdEl=document.getElementById('scd'+idSuffix);if(!scdEl)return;
+  const cd=JSON.parse(scdEl.dataset.charts||'{}');
+  const pfx=scdEl.dataset.prefix||'ch-';
+  const L=cd.labels||[];
+  const mk=(id,cfg)=>mkChart(pfx+id,cfg);
+
+  mk('sales-organic',{type:'line',data:{labels:L,datasets:[
+    {...line('Total Sales',cd.sales,CC.blue),fill:true,backgroundColor:CC.blueA},
+    line('Organic Sales',cd.organicSales,CC.green),
+  ]},options:{...CD,scales:{...CD.scales,y:yFmt(v=>fmt$(v))}}});
+
+  mk('orders',{type:'bar',data:{labels:L,datasets:[bar('Orders',cd.orders,CC.purple)]},options:{...CD}});
+
+  mk('ppc-spend',{type:'line',data:{labels:L,datasets:[
+    {...line('PPC Sales',cd.ppcSales,CC.blue,'y'),fill:true,backgroundColor:CC.blueA},
+    line('PPC Spend',cd.ppcSpend,CC.red,'y1'),
+  ]},options:{...CD,scales:dualScale(v=>fmt$(v),v=>fmt$(v))}});
+
+  mk('acos-tacos',{type:'line',data:{labels:L,datasets:[
+    line('ACOS %',cd.acos,CC.red),
+    line('TACOS %',cd.tacos,CC.orange),
+  ]},options:{...CD,scales:{...CD.scales,y:yFmt(v=>v.toFixed(1)+'%')}}});
+
+  mk('org-ppc-mix',{type:'line',data:{labels:L,datasets:[
+    {...line('Organic %',cd.organicPct,CC.green),fill:true,backgroundColor:CC.greenA},
+    {...line('PPC %',cd.ppcPct,CC.blue),fill:true,backgroundColor:CC.blueA},
+  ]},options:{...CD,scales:{...CD.scales,y:yFmt(v=>v.toFixed(1)+'%')}}});
+
+  mk('roas',{type:'line',data:{labels:L,datasets:[
+    {...line('ROAS',cd.roas,CC.purple),fill:true,backgroundColor:CC.purpleA},
+  ]},options:{...CD,scales:{...CD.scales,y:yFmt(v=>v.toFixed(2)+'x')}}});
+
+  mk('ppc-cpa',{type:'line',data:{labels:L,datasets:[
+    {...line('PPC CPA',cd.ppcCpa,CC.orange),fill:true,backgroundColor:'rgba(194,65,12,0.08)'},
+  ]},options:{...CD,scales:{...CD.scales,y:yFmt(v=>fmt$(v))}}});
+
+  mk('imp-clicks',{type:'line',data:{labels:L,datasets:[
+    line('Impressions',cd.impressions,CC.blue,'y'),
+    line('Clicks',cd.clicks,CC.yellow,'y1'),
+  ]},options:{...CD,scales:dualScale(v=>fmtN(v,0),v=>fmtN(v,0))}});
+
+  mk('cvr-ctr',{type:'line',data:{labels:L,datasets:[
+    line('PPC CVR %',cd.ppcCvr,CC.green),
+    line('CTR %',cd.ctr,CC.orange),
+  ]},options:{...CD,scales:{...CD.scales,y:yFmt(v=>v.toFixed(2)+'%')}}});
+
+  mk('cpc',{type:'line',data:{labels:L,datasets:[
+    {...line('CPC',cd.cpc,CC.yellow),fill:true,backgroundColor:'rgba(180,83,9,0.08)'},
+  ]},options:{...CD,scales:{...CD.scales,y:yFmt(v=>fmt$(v))}}});
+}
+
+// ═══════════════════════════════════════════════════════════
+// MTD TAB
+// ═══════════════════════════════════════════════════════════
+function getMtdDates(brand){
+  let endDate=null,startDate=null;
+  if(state.mtdData&&state.mtdData.length){
+    const row=state.mtdData.find(d=>d&&d.brand===brand);
+    if(row){endDate=row.endDate||null;startDate=row.startDate||null;}
+    if(!endDate&&state.mtdData[0]){endDate=state.mtdData[0].endDate||null;startDate=state.mtdData[0].startDate||null;}
+  }
+  if(endDate){
+    const ed=new Date(endDate+'T00:00:00');
+    const dim=new Date(ed.getFullYear(),ed.getMonth()+1,0).getDate();
+    const de=ed.getDate();
+    const dl=dim-de;
+    return{de,dl,dim,label:'Day '+de+' of '+dim+' · '+dl+' days remaining'};
+  }
+  const now=new Date();
+  const dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  const de=now.getDate(),dl=dim-de;
+  return{de,dl,dim,label:'Day '+de+' of '+dim+' · '+dl+' days remaining'};
+}
+
+function renderMtdTab(){
+  if(!state.mtdData||!state.mtdData.length){
+    return'<div class="upload-notice">📊 No MTD data loaded.<br><br>'
+      +'<a onclick="showUploadScreen()">Re-upload and add the MTD Sales & MTD Ads files</a> to enable this tab.</div>';
+  }
+  const brands=state.mtdData.map(d=>d.brand).filter(Boolean);
+  const first=brands[0]||'';
+  const{de,dl,dim,label}=getMtdDates(first);
+  let html='<div class="sec-header"><div class="sec-title">📊 MTD Pacing Dashboard</div>'
+    +'<select class="ctrl-sel" id="mtd-brand-sel" onchange="renderMtdBrand()">'
+    +brands.map(b=>'<option value="'+escAttr(b)+'">'+esc(b)+'</option>').join('')
+    +'</select>'
+    +'<span class="period-badge">'+label+'</span>'
+    +'</div>'
+    +'<div id="mtd-brand-content">'+buildMtdCards(first,de,dl,dim)+'</div>';
+  return html;
+}
+function renderMtdBrand(){
+  const sel=document.getElementById('mtd-brand-sel');if(!sel)return;
+  const brand=sel.value;
+  const{de,dl,dim,label}=getMtdDates(brand);
+  const el=document.getElementById('mtd-brand-content');
+  if(el)el.innerHTML=buildMtdCards(brand,de,dl,dim);
+}
+function buildMtdCards(brand,de,dl,dim){
+  const row=state.mtdData.find(d=>d.brand===brand);
+  if(!row)return'<div class="empty-state">No MTD data for this brand.</div>';
+  const totalSales=row.totalSales||0,adSales=row.adSales||0,adSpend=row.adSpend||0,budget=row.budget||0,adOrders=row.adOrders||0;
+  const tgt=state.kpiTargets[brand]||{};
+  const adSalesPct=totalSales>0?adSales/totalSales*100:0;
+  const acos=adSales>0?adSpend/adSales*100:0;
+  const tacos=totalSales>0?adSpend/totalSales*100:0;
+  const roas=adSpend>0?adSales/adSpend:0;
+  const aveDailySpend=de>0?adSpend/de:0;
+  const aveDailyAdSales=de>0?adSales/de:0;
+  const aveDailyTotalSales=de>0?totalSales/de:0;
+  const estSpend=aveDailySpend*dim,estAdSales=aveDailyAdSales*dim,estTotalSales=aveDailyTotalSales*dim;
+  const estTacos=estTotalSales>0?estSpend/estTotalSales*100:0;
+  const pacingPct=budget>0?adSpend/budget*100:null;
+  const expectedPacing=budget>0?de/dim*100:null;
+  const pacingDelta=pacingPct!==null&&expectedPacing!==null?pacingPct-expectedPacing:null;
+  const reqSpend=budget>0?Math.max(0,budget-adSpend):0;
+  const reqDailySpend=dl>0?reqSpend/dl:0;
+  function mc(lbl,val,sub,cls,targetKey,inv){
+    const tgVal=targetKey?tgt[targetKey]:null;
+    const tgBadge=tgVal!==null&&tgVal!==undefined?targetBadge(parseFloat(String(val).replace(/[^0-9.]/g,'')),tgVal,inv):'';
+    return'<div class="mtd-card '+(cls||'')+'">'
+      +'<div class="mtd-label">'+lbl+'</div>'
+      +'<div class="mtd-val">'+val+'</div>'
+      +'<div class="mtd-sub">'+sub+'</div>'
+      +tgBadge
+      +'</div>';
+  }
+  let html='<div class="mtd-grid">';
+  html+=mc('Total Sales MTD',fmt$(totalSales),'Actual sales to date');
+  html+=mc('Ad Sales MTD',fmt$(adSales),fmtPct(adSalesPct,1)+' of total','hl');
+  html+=mc('Ad Sales %',fmtPct(adSalesPct,1),'PPC contribution');
+  html+=mc('Ad Spend MTD',fmt$(adSpend),'Budget: '+fmt$(budget),'hl');
+  html+=mc('Ad Budget',fmt$(budget),'Monthly target','hl');
+  html+=mc('ACOS',fmtPct(acos,1),'Spend / Ad Sales','',('acos'),true);
+  html+=mc('TACOS',fmtPct(tacos,2),'Spend / Total Sales','',('tacos'),true);
+  html+=mc('Ad ROAS',fmtX(roas),'Ad Sales / Spend','',('roas'),false);
+  if(budget>0){
+    const pfill=Math.min(100,pacingPct||0);
+    const fillCls=pacingDelta!==null?(Math.abs(pacingDelta)>10?'warn':'good'):'good';
+    const pCls=pacingDelta!==null?(Math.abs(pacingDelta)>10?'warn':'good'):'';
+    html+='<div class="mtd-card '+pCls+'">'
+      +'<div class="mtd-label">Spend Pacing</div>'
+      +'<div class="mtd-val">'+(pacingPct!==null?fmtPct(pacingPct,1):'—')+'</div>'
+      +'<div class="mtd-sub">Expected: '+(expectedPacing!==null?fmtPct(expectedPacing,1):'—')
+      +(pacingDelta!==null?' ('+(pacingDelta>0?'+':'')+pacingDelta.toFixed(1)+'%)':'')+'</div>'
+      +'<div class="pacing-bar-bg"><div class="pacing-bar-fill '+fillCls+'" style="width:'+pfill+'%"></div></div>'
+      +'<div class="pacing-lbl">'+fmt$(adSpend)+' of '+fmt$(budget)+'</div>'
+      +'</div>';
+    html+=mc('Req. Ad Spend',fmt$(reqSpend),'~'+fmt$(reqDailySpend)+'/day needed','warn');
+  }
+  html+=mc('Ave. Daily Spend',fmt$(aveDailySpend),'Over '+de+' days');
+  html+=mc('Ave. Daily Ad Sales',fmt$(aveDailyAdSales),'Over '+de+' days');
+  html+=mc('Ave. Daily Total Sales',fmt$(aveDailyTotalSales),'Over '+de+' days');
+  html+=mc('Est. Mo. Spend',fmt$(estSpend),'Projected full month','hl');
+  html+=mc('Est. Mo. Ad Sales',fmt$(estAdSales),'Projected full month','hl');
+  html+=mc('Est. Mo. Total Sales',fmt$(estTotalSales),'Projected full month','hl');
+  html+=mc('Est. TACOS',fmtPct(estTacos,2),'Projected month-end');
+  html+='</div>';
+  return html;
+}
+
+// ═══════════════════════════════════════════════════════════
+// SPECIALIST TAB
+// ═══════════════════════════════════════════════════════════
+function renderSpecTab(){
+  const specNames=Object.keys(state.specialistMap);
+  if(specNames.length===0){
+    return'<div class="upload-notice">👤 No Specialist Config loaded.<br><br>'
+      +'<a onclick="showUploadScreen()">Re-upload and add the Specialist Config file</a> to enable this tab.<br><br>'
+      +'<small>Create a CSV/XLSX with columns: specialist_name, brand (one row per brand per specialist).</small></div>';
+  }
+  if(!state.specName)state.specName=specNames[0];
+  const specBrands=state.specialistMap[state.specName]||[];
+  const period=state.wowPeriods.length?state.wowPeriods[state.wowPeriods.length-1]:null;
+  if(!period)return'<div class="empty-state">No WoW data available.</div>';
+
+  if(!state.wowPeriods||!state.wowPeriods.length)return'<div class="empty-state">No WoW data available.</div>';
+  const latestPeriod=state.wowPeriods[state.wowPeriods.length-1];
+  state.selectedPeriod=latestPeriod;
+
+  let html='<div class="sec-header">'
+    +'<div class="sec-title">👤 Specialist View</div>'
+    +'<select class="ctrl-sel" id="spec-name-sel" onchange="changeSpecialist(this.value)">'
+    +specNames.map(n=>'<option value="'+escAttr(n)+'" '+(n===state.specName?'selected':'')+'>'+esc(n)+'</option>').join('')
+    +'</select>'
+    +'<span class="period-badge">'+fmtPeriodLabel(latestPeriod,'wow')+' · '+specBrands.length+' brands</span>'
+    +'</div>';
+
+  html+='<div class="group-title">📋 Summary — All Your Brands</div>';
+  html+=renderSpecSummary(specBrands,latestPeriod);
+  html+='<div class="divider"></div>';
+
+  const validBrands=(specBrands||[]).filter(b=>state.wowData&&state.wowData[b]&&state.wowData[b][latestPeriod]);
+  html+=renderSpotlight(validBrands,state.wowData,'spec');
+  html+='<div class="divider"></div>';
+
+  html+='<div class="group-title">📊 MTD Ad Performance</div>';
+  html+='<div id="spec-mtd-content">';
+  if(state.mtdData&&state.mtdData.length){
+    const firstBrand=validBrands[0]||'';
+    html+=buildSpecMtd(firstBrand);
+  } else {
+    html+='<div class="upload-notice" style="margin-bottom:16px">Upload MTD Sales &amp; MTD Ads files to see MTD data here.</div>';
+  }
+  html+='</div><div class="divider"></div>';
+
+  html+='<div class="sec-header"><div class="sec-title">All Brands Overview</div>'
+    +'<input class="search-box" id="spec-search" placeholder="Search brand…" oninput="filterSpecTable()" />'
+    +'<span class="period-badge">'+fmtPeriodLabel(latestPeriod,'wow')+'</span></div>';
+  const tableRows=specBrands.filter(b=>state.wowData[b]&&state.wowData[b][latestPeriod])
+    .map(b=>({brand:b,...state.wowData[b][latestPeriod]}));
+  html+=buildTableHTML(tableRows,'spec',state.specSortCol,state.specSortDir,state.specPage,state.pageSize,'doSpecSort','changeSpecPage','filterSpecTable','spec-search');
+
+  return html;
+}
+
+function renderSpecSummary(brands,period){
+  let ts=0,ps=0,psp=0,imp=0,cl=0,budget=0,prPsp=0;
+  let count=0;
+  for(const b of brands){
+    if(!state.wowData||!state.wowData[b])continue;
+    const m=state.wowData[b][period];if(!m)continue;
+    count++;ts+=m.totalSales;ps+=m.ppcSales;psp+=m.ppcSpend;imp+=m.impressions;cl+=m.clicks;
+    budget+=m.budget||0;prPsp+=m.priorPpcSpend||0;
+  }
+  const acos=ps>0?psp/ps*100:0,roas=psp>0?ps/psp:0,tacos=ts>0?psp/ts*100:0;
+  const ctr=imp>0?cl/imp*100:0,cpc=cl>0?psp/cl:0;
+  const pspDelta=prPsp>0?(psp-prPsp)/prPsp*100:null;
+
+  let avgPacing=null;
+  if(state.mtdData&&state.mtdData.length){
+    const{de,dim}=getMtdDates(brands[0]||'');
+    let pacingSum=0,pacingCount=0;
+    for(const b of brands){
+      const row=state.mtdData.find(d=>d.brand===b);
+      if(!row||!row.budget)continue;
+      pacingSum+=(row.adSpend/row.budget)*100;pacingCount++;
+    }
+    if(pacingCount>0)avgPacing=pacingSum/pacingCount;
+  }
+
+  let html='<div class="spec-summary-grid">';
+  html+='<div class="spec-sum-card"><div class="spec-sum-label">Total Sales</div><div class="spec-sum-val">'+fmt$(ts)+'</div><div class="spec-sum-sub">'+count+' active brands</div></div>';
+  html+='<div class="spec-sum-card"><div class="spec-sum-label">PPC Sales</div><div class="spec-sum-val">'+fmt$(ps)+'</div><div class="spec-sum-sub">'+(ts>0?fmtPct(ps/ts*100,1)+' of total':'')+'</div></div>';
+  html+='<div class="spec-sum-card"><div class="spec-sum-label">PPC Spend</div><div class="spec-sum-val">'+fmt$(psp)+'</div>'+(pspDelta!==null?'<div class="spec-sum-sub">'+fmtDelta(pspDelta,true)+'</div>':'')+'</div>';
+  html+='<div class="spec-sum-card"><div class="spec-sum-label">ACOS</div><div class="spec-sum-val">'+fmtPct(acos,1)+'</div><div class="spec-sum-sub">ROAS: '+fmtX(roas)+'</div></div>';
+  html+='<div class="spec-sum-card"><div class="spec-sum-label">TACOS</div><div class="spec-sum-val">'+fmtPct(tacos,2)+'</div></div>';
+  html+='<div class="spec-sum-card"><div class="spec-sum-label">CTR</div><div class="spec-sum-val">'+fmtPct(ctr,2)+'</div><div class="spec-sum-sub">CPC: '+fmt$(cpc)+'</div></div>';
+  if(avgPacing!==null)html+='<div class="spec-sum-card"><div class="spec-sum-label">Avg Spend Pacing</div><div class="spec-sum-val">'+fmtPct(avgPacing,1)+'</div><div class="spec-sum-sub">Across all brands</div></div>';
+  html+='</div>';
+  return html;
+}
+
+function buildSpecCharts(){
+  bindSpotlightBrand('spec');
+  buildAllCharts('spec');
+}
+function updateSpecMtd(brand){
+  const el=document.getElementById('spec-mtd-content');
+  if(!el)return;
+  el.innerHTML=buildSpecMtd(brand);
+}
+function buildSpecMtd(brand){
+  if(!state.mtdData||!state.mtdData.length)return'<div class="empty-state">No MTD data.</div>';
+  const{de,dl,dim}=getMtdDates(brand);
+  return buildMtdCards(brand,de,dl,dim);
+}
+function changeSpecialist(name){state.specName=name;state.specPage=0;renderAll();}
+function doSpecSort(col){if(state.specSortCol===col)state.specSortDir=state.specSortDir==='desc'?'asc':'desc';else{state.specSortCol=col;state.specSortDir='desc';}state.specPage=0;renderAll();}
+function changeSpecPage(dir){state.specPage+=dir;renderAll();}
+function filterSpecTable(){
+  const q=(document.getElementById('spec-search').value||'').toLowerCase();
+  document.querySelectorAll('#spec-body tr').forEach(tr=>{if(!tr.dataset||!tr.dataset.brand)return;tr.style.display=tr.dataset.brand.toLowerCase().includes(q)?'':'none';});
+}
+</script>
+</body>
+</html>
